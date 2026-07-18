@@ -36,6 +36,63 @@ body.screen-shell {
   max-width: 820px;
 }
 
+.brand-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.brand-mark {
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #2e7d32, #1976d2);
+  color: #fff;
+  font-size: 24px;
+  font-weight: 800;
+  box-shadow: 0 10px 24px rgba(29, 87, 52, 0.22);
+}
+
+.brand-title {
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.brand-subtitle {
+  margin-top: 4px;
+  color: #5d6d63;
+  font-size: 14px;
+}
+
+.primary-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 12px;
+  margin-bottom: 20px;
+  border-radius: 14px;
+  background: #f2f7f4;
+  border: 1px solid #d9e3db;
+}
+
+.primary-nav a {
+  color: #163022;
+  text-decoration: none;
+  font-weight: 700;
+  padding: 8px 12px;
+  border-radius: 999px;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.primary-nav a:hover {
+  background: #2e7d32;
+  color: #fff;
+}
+
 .eyebrow {
   display: inline-block;
   text-transform: uppercase;
