@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Annapurna Delivery</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="screen-shell">
+  <main class="card app-card">
+    <div class="topbar">
+      <div>
+        <div class="eyebrow">Delivery Flow</div>
+        <h1>Navigating to Giver/NGO</h1>
+        <p class="muted compact" id="deliveryWelcome"></p>
+      </div>
+      <button class="btn btn-ghost" onclick="goHome()">Logout</button>
+    </div>
+
+    <div class="panel-grid">
+      <div class="data-card">
+        <h2>Current Pickup</h2>
+        <div id="deliveryInfo"></div>
+      </div>
+
+      <div class="data-card">
+        <h2>Next Step</h2>
+        <p class="muted">Once the pickup reaches the destination, mark it as delivered to continue to admin.</p>
+        <button class="btn btn-primary" onclick="markDelivered()">Mark as Delivered</button>
+      </div>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    if (!requireRole('driver', 'login.html')) {
+      document.body.innerHTML = '';
+    } else {
+      const deliveryUser = getCurrentUser();
+      if (deliveryUser) {
+        document.getElementById('deliveryWelcome').textContent = `Signed in as ${deliveryUser.user} (${getCurrentRoleLabel()})`;
+      }
+
+      const active = getActiveDonation();
+      const deliveryInfo = document.getElementById('deliveryInfo');
+
+      if (!active) {
+        deliveryInfo.innerHTML = '<div class="empty-state">No active pickup found. Please accept a donation first.</div>';
+      } else {
+        deliveryInfo.innerHTML = `
+          <p><strong>Food Name:</strong> ${escapeHtml(active.foodName)}</p>
+          <p><strong>Quantity:</strong> ${escapeHtml(active.quantity)}</p>
+          <p><strong>Pickup Location:</strong> ${escapeHtml(active.location)}</p>
+          <p><strong>Assigned Driver:</strong> ${escapeHtml(active.assignedDriver || 'driver')}</p>
+          <p><strong>Assigned At:</strong> ${escapeHtml(formatDateTime(active.assignedAt))}</p>
+        `;
+      }
+    }
+
+    function markDelivered() {
+      const pickup = getActiveDonation();
+
+      if (!pickup) {
+        alert('No active pickup to deliver.');
+        return;
+      }
+
+      const updated = updateDonationStatus(pickup.id, 'delivered');
+      if (!updated) {
+        alert('Pickup data was not found.');
+        return;
+      }
+
+      const completed = getCompletedDeliveries();
+      completed.push({ ...updated, status: 'delivered', deliveredAt: new Date().toISOString() });
+      saveCompletedDeliveries(completed);
+      clearActiveDonation();
+      alert('Delivery marked as completed.');
+      window.location.href = 'admin.html';
+    }
+  </script>
+</body>
+</html>

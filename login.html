@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Annapurna Login</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="screen-shell">
+  <main class="card auth-card">
+    <div class="eyebrow">Annapurna Platform</div>
+    <h1>Food Donation & Distribution</h1>
+    <p class="muted">Role-based login for giver, driver, and admin users.</p>
+
+    <div class="auth-tabs" aria-label="Authentication options">
+      <button class="auth-tab is-active" type="button" data-auth-tab="login" onclick="switchAuthPanel('login')">Login</button>
+      <button class="auth-tab" type="button" data-auth-tab="register" onclick="switchAuthPanel('register')">Register</button>
+    </div>
+
+    <section class="auth-panel is-active" id="loginPanel">
+      <label for="role">Role</label>
+      <select id="role" class="field">
+        <option value="">Select role</option>
+        <option value="giver">Giver</option>
+        <option value="driver">Driver</option>
+        <option value="admin">Admin</option>
+      </select>
+
+      <label for="user">Username</label>
+      <input type="text" id="user" class="field" placeholder="Enter username">
+
+      <label for="pass">Password</label>
+      <input type="password" id="pass" class="field" placeholder="Enter password">
+
+      <button class="btn btn-primary" onclick="login()">Login</button>
+    </section>
+
+    <section class="auth-panel" id="registerPanel">
+      <label for="registerRole">Role</label>
+      <select id="registerRole" class="field">
+        <option value="">Select role</option>
+        <option value="giver">Giver</option>
+        <option value="driver">Driver</option>
+        <option value="admin">Admin</option>
+      </select>
+
+      <label for="registerUser">Username</label>
+      <input type="text" id="registerUser" class="field" placeholder="Choose a username">
+
+      <label for="registerPass">Password</label>
+      <input type="password" id="registerPass" class="field" placeholder="Create a password">
+
+      <button class="btn btn-secondary" onclick="registerAccount()">Create Account</button>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    const loggedUser = getCurrentUser();
+    if (loggedUser && loggedUser.role) {
+      if (loggedUser.role === 'giver') {
+        window.location.href = 'giver.html';
+      } else if (loggedUser.role === 'driver') {
+        window.location.href = 'driver.html';
+      } else if (loggedUser.role === 'admin') {
+        window.location.href = 'admin.html';
+      }
+    }
+
+    switchAuthPanel('login');
+
+    function switchAuthPanel(panel) {
+      const tabs = document.querySelectorAll('.auth-tab');
+      const panels = document.querySelectorAll('.auth-panel');
+
+      tabs.forEach((tab) => tab.classList.toggle('is-active', tab.dataset.authTab === panel));
+      panels.forEach((item) => item.classList.toggle('is-active', item.id === `${panel}Panel`));
+    }
+
+    function login() {
+      const role = document.getElementById('role').value;
+      const user = document.getElementById('user').value.trim();
+      const pass = document.getElementById('pass').value.trim();
+
+      if (!role || !user || !pass) {
+        alert('Please select a role and fill username/password.');
+        return;
+      }
+
+      const authUser = findAuthUser(role, user);
+
+      if (!authUser || authUser.password !== pass) {
+        alert('Invalid credentials. Please check your username and password.');
+        return;
+      }
+
+      saveJson(STORAGE_KEYS.currentUser, { role, user });
+      if (role === 'giver') {
+        window.location.href = 'giver.html';
+      } else if (role === 'driver') {
+        window.location.href = 'driver.html';
+      } else if (role === 'admin') {
+        window.location.href = 'admin.html';
+      }
+    }
+
+    function registerAccount() {
+      const role = document.getElementById('registerRole').value;
+      const username = document.getElementById('registerUser').value;
+      const password = document.getElementById('registerPass').value;
+
+      if (!role || !username.trim() || !password.trim()) {
+        alert('Please fill all registration fields.');
+        return;
+      }
+
+      const result = registerAuthUser(role, username, password);
+      alert(result.message);
+
+      if (result.ok) {
+        document.getElementById('registerUser').value = '';
+        document.getElementById('registerPass').value = '';
+        document.getElementById('registerRole').value = '';
+        switchAuthPanel('login');
+      }
+    }
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && document.getElementById('loginPanel').classList.contains('is-active')) {
+        login();
+      }
+    });
+  </script>
+</body>
+</html>

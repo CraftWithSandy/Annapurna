@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Annapurna Giver</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="screen-shell">
+  <main class="card app-card">
+    <div class="topbar">
+      <div>
+        <div class="eyebrow">Giver Module</div>
+        <h1>Donate Food</h1>
+        <p class="muted compact" id="giverWelcome"></p>
+      </div>
+      <button class="btn btn-ghost" onclick="goHome()">Logout</button>
+    </div>
+
+    <p class="muted">Add one or more food items and submit them for driver pickup.</p>
+
+    <div id="foodRows" class="stack"></div>
+
+    <div class="button-row">
+      <button class="btn btn-secondary" onclick="addRow()">+ Add More Food</button>
+      <button class="btn btn-primary" onclick="submitAll()">Submit All</button>
+    </div>
+
+    <section class="section-block">
+      <div class="section-head">
+        <h2>My Submitted Donations</h2>
+        <button class="btn btn-ghost" onclick="renderMyDonations()">Refresh</button>
+      </div>
+      <div id="myDonations"></div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    if (!requireRole('giver', 'login.html')) {
+      document.body.innerHTML = '';
+    } else {
+      const giverUser = getCurrentUser();
+      document.getElementById('giverWelcome').textContent = `Signed in as ${giverUser.user} (${getCurrentRoleLabel()})`;
+
+      window.addRow = function addRow() {
+        const row = document.createElement('div');
+        row.className = 'row row-with-action';
+        row.innerHTML = `
+          <input class="field" placeholder="Food Name (e.g. Rice)" maxlength="40">
+          <input class="field" placeholder="Quantity (e.g. 10 packets)" maxlength="30">
+          <input class="field" placeholder="Location" maxlength="80">
+          <button class="btn btn-ghost" type="button">Remove</button>
+        `;
+
+        row.querySelector('button').addEventListener('click', () => {
+          row.remove();
+          if (!document.querySelectorAll('#foodRows .row').length) {
+            window.addRow();
+          }
+        });
+
+        document.getElementById('foodRows').appendChild(row);
+      };
+
+      window.submitAll = function submitAll() {
+        const rows = document.querySelectorAll('#foodRows .row');
+        const donations = getDonations();
+        let added = 0;
+
+        rows.forEach((row) => {
+          const inputs = row.querySelectorAll('input');
+          const foodName = inputs[0].value.trim();
+          const quantity = inputs[1].value.trim();
+          const location = inputs[2].value.trim();
+
+          if (foodName && quantity && location) {
+            donations.push({
+              id: createDonationId(),
+              foodName,
+              quantity,
+              location,
+              status: 'available',
+              createdBy: giverUser.user,
+              createdAt: new Date().toISOString()
+            });
+            added += 1;
+          }
+        });
+
+        if (!added) {
+          alert('Please enter at least one complete food item.');
+          return;
+        }
+
+        saveDonations(donations);
+        alert(`${added} food item(s) submitted successfully.`);
+        document.getElementById('foodRows').innerHTML = '';
+        window.addRow();
+        window.renderMyDonations();
+      };
+
+      window.renderMyDonations = function renderMyDonations() {
+        const mine = getDonations()
+          .filter((item) => item.createdBy === giverUser.user)
+          .slice()
+          .reverse();
+        const container = document.getElementById('myDonations');
+
+        if (!mine.length) {
+          container.innerHTML = '<div class="empty-state">No donations submitted yet.</div>';
+          return;
+        }
+
+        container.innerHTML = mine.map((item) => `
+          <div class="data-card compact-card">
+            <h3>${escapeHtml(item.foodName)}</h3>
+            <p><strong>Quantity:</strong> ${escapeHtml(item.quantity)}</p>
+            <p><strong>Location:</strong> ${escapeHtml(item.location)}</p>
+            <p><strong>Status:</strong> <span class="status-text">${escapeHtml(item.status)}</span></p>
+            <p><strong>Created:</strong> ${escapeHtml(formatDateTime(item.createdAt))}</p>
+          </div>
+        `).join('');
+      };
+
+      window.addRow();
+      window.renderMyDonations();
+    }
+  </script>
+</body>
+</html>

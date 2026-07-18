@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Annapurna Admin</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="screen-shell">
+  <main class="card app-card">
+    <div class="topbar">
+      <div>
+        <div class="eyebrow">Admin Module</div>
+        <h1>Delivery Completed Successfully</h1>
+        <p class="muted compact" id="adminWelcome"></p>
+      </div>
+      <button class="btn btn-ghost" onclick="goHome()">Logout</button>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-label">Available</div>
+        <div class="stat-value" id="adminAvailable">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Accepted</div>
+        <div class="stat-value" id="adminAccepted">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Delivered</div>
+        <div class="stat-value" id="adminDelivered">0</div>
+      </div>
+    </div>
+
+    <p class="summary">Total completed deliveries: <span id="deliveryCount">0</span></p>
+
+    <div id="adminList" class="panel-grid"></div>
+
+    <div class="button-row">
+      <button class="btn btn-secondary" onclick="window.location.href='giver.html'">Start New Donation</button>
+      <button class="btn btn-primary" onclick="clearAllData()">Clear All Data</button>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    if (!requireRole('admin', 'login.html')) {
+      document.body.innerHTML = '';
+    } else {
+      const adminUser = getCurrentUser();
+      document.getElementById('adminWelcome').textContent = `Signed in as ${adminUser.user} (${getCurrentRoleLabel()})`;
+
+      window.renderAdminView = function renderAdminView() {
+        const deliveries = getCompletedDeliveries();
+        document.getElementById('adminAvailable').textContent = countByStatus('available');
+        document.getElementById('adminAccepted').textContent = countByStatus('accepted');
+        document.getElementById('adminDelivered').textContent = countByStatus('delivered');
+        document.getElementById('deliveryCount').textContent = deliveries.length;
+
+        const container = document.getElementById('adminList');
+        if (!deliveries.length) {
+          container.innerHTML = `
+            <div class="data-card">
+              <div class="empty-state">No completed deliveries yet. Finish one pickup to see it here.</div>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = deliveries.slice().reverse().map((item) => `
+          <div class="data-card">
+            <div class="status-badge">Delivered</div>
+            <h3>${escapeHtml(item.foodName)}</h3>
+            <p><strong>Quantity:</strong> ${escapeHtml(item.quantity)}</p>
+            <p><strong>Location:</strong> ${escapeHtml(item.location)}</p>
+            <p><strong>Driver:</strong> ${escapeHtml(item.assignedDriver || 'driver')}</p>
+            <p><strong>Submitted By:</strong> ${escapeHtml(item.createdBy || 'giver')}</p>
+            <p><strong>Delivered At:</strong> ${escapeHtml(formatDateTime(item.deliveredAt || item.createdAt))}</p>
+          </div>
+        `).join('');
+      };
+
+      window.clearAllData = function clearAllData() {
+        localStorage.removeItem(STORAGE_KEYS.donations);
+        localStorage.removeItem(STORAGE_KEYS.activeDonation);
+        localStorage.removeItem(STORAGE_KEYS.completedDeliveries);
+        alert('All data cleared successfully.');
+        window.renderAdminView();
+      };
+
+      window.renderAdminView();
+    }
+  </script>
+</body>
+</html>
